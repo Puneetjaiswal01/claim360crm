@@ -1,0 +1,22 @@
+.salesRotation{margin:0 24px 24px;padding:24px;border:1px solid var(--crm-border);border-radius:14px;background:var(--design-subtle);color:var(--crm-ink)}
+.salesRotation>header,.salesRotation>footer{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.salesRotation h2{display:flex;align-items:center;gap:9px;font-size:20px;margin:8px 0;color:var(--design-heading)}
+.salesRotation h2 svg{color:var(--design-accent)}
+.salesRotation p{font-size:13px;line-height:1.65;color:var(--design-text);margin:6px 0}
+.salesRotation fieldset{border:0;padding:0;margin:22px 0}
+.salesRotation legend{font-size:13px;font-weight:600;margin-bottom:12px}
+.rotationMethods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.rotationMethod{display:flex;align-items:flex-start;gap:9px;padding:17px 14px;min-width:0;border:1px solid var(--crm-border);border-radius:10px;background:var(--crm-surface);cursor:pointer}
+.rotationMethod.selected{border-color:var(--design-accent);background:var(--design-soft);box-shadow:inset 0 0 0 1px var(--design-accent)}
+.rotationMethod input{margin:2px 0 0;accent-color:var(--design-accent);flex-shrink:0}
+.rotationMethod>svg{color:var(--design-accent);flex-shrink:0}
+.rotationMethod strong{font-size:13px;display:block;color:var(--design-heading)}
+.rotationMethod small,.salesRotation footer small{display:block;font-size:12px;line-height:1.6;color:var(--design-text);margin-top:5px}
+.rotationRecipient{display:grid;gap:9px;max-width:380px;font-size:13px;font-weight:600;margin-top:18px}
+.rotationRecipient select{padding:12px;border:1px solid var(--crm-border);border-radius:8px;background:var(--crm-surface);color:var(--crm-ink);min-height:44px;max-width:100%}
+.salesRotation footer{border-top:1px solid var(--crm-border);padding-top:18px}
+.salesRotation footer strong{font-size:14px}
+.salesRotation footer .primary{flex-shrink:0;min-height:42px}
+.salesRotation .rotationResult{margin-top:18px;padding:12px 14px;border:1px solid var(--crm-border);border-radius:8px;background:var(--crm-surface);color:var(--crm-ink);overflow-wrap:anywhere}
+@media(max-width:1100px){.rotationMethods{grid-template-columns:1fr}.salesRotation>header{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:560px){.salesRotation{margin:0 16px 20px;padding:18px}.salesRotation>footer{align-items:stretch;flex-direction:column}.salesRotation>header>.secondary{width:100%}.rotationMethod{padding:14px}.salesRotation h2{font-size:18px}}

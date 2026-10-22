@@ -2,6 +2,7 @@ import "./globals.css";
 import "./design-system.css";
 import "./interaction-polish.css";
 import "./lead-intelligence.css";
+import "./lead-rotation.css";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 const inter=localFont({src:"../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",variable:"--font-body",display:"swap",weight:"100 900"});

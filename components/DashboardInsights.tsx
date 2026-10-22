@@ -3,7 +3,7 @@ import {ArrowRight,ArrowUpRight,CalendarClock,Plus,Users} from "lucide-react";
 import type {CSSProperties} from "react";
 
 type Props={total:number;converted:number;followups:number;counts:Record<string,number>;ready:boolean;admin:boolean;teamSize:number;onCreate:()=>void;onBrowse:(status:string)=>void;onTeam:()=>void};
-const palette=["#5278b8","#d59b48","#3e9d97","#255d58","#dce3e9"];
+const palette=["#5278b8","#8fa9d8","#365692","#22386b","#dce3ef"];
 export default function DashboardInsights({total,converted,followups,counts,ready,admin,teamSize,onCreate,onBrowse,onTeam}:Props){
  const known=["UNTOUCHED","FOLLOW UP","POTENTIAL","CONVERTED"];
  const categories=[...known.map((status,index)=>({status,label:["Untouched","Follow-ups","Potential","Converted"][index],count:counts[status]||0,color:palette[index]})),{status:"",label:"Other stages",count:Math.max(0,total-known.reduce((sum,status)=>sum+(counts[status]||0),0)),color:palette[4]}];

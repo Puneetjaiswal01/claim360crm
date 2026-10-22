@@ -1,4 +1,4 @@
-import {createHmac,randomUUID,scryptSync,timingSafeEqual} from "node:crypto";
+import {createHmac,randomInt,randomUUID,scryptSync,timingSafeEqual} from "node:crypto";
 import {mkdir,readFile,writeFile,rename} from "node:fs/promises";
 import path from "node:path";
 
@@ -162,7 +162,10 @@ async function databaseRequest(request:Request,parts:string[],body:Row){
    for(const visit of moved){const before=structuredClone(visit),original=event.visits_before?.find((v:Row)=>v.id===visit.id);if(original){for(const key of Object.keys(visit))delete visit[key];Object.assign(visit,original,{updated_at:stamp});audit(db,before,visit,"crm_visits")}}
    event.restored_at=stamp;event.restored_by=adminId;audit(db,targetBefore,target);audit(db,sourceBefore,source);audit(db,beforeEvent,event,"crm_merge_events");await saveDatabase(db);return json(null);
   }
-  if(name==="crm_rotate_leads"){
+  if(name==="crm_rotate_leads"||name==="crm_rotate_sales_leads"){
+   const sales=name==="crm_rotate_sales_leads",mode=sales?(body.p_mode===undefined?"selected":body.p_mode):"selected";
+   if(!["selected","random","selective"].includes(mode))return failure("Choose a valid rotation method");
+   if(sales&&mode==="selective"&&(!body.p_recipient||!db.crm_member_profiles.some(m=>m.user_id===body.p_recipient&&m.user_id!==adminId&&(m.role==null||m.role==="agent"))))return failure("Choose an eligible sales employee");
    if(!Array.isArray(body.p_lead_ids)||!body.p_lead_ids.length||body.p_lead_ids.length>500)return failure("Select between 1 and 500 leads");
    const versions=body.p_expected_versions;
    if(!versions||typeof versions!=="object"||Array.isArray(versions))return failure("Lead versions are required");
@@ -172,10 +175,10 @@ async function databaseRequest(request:Request,parts:string[],body:Row){
     outcomes.push(result);
     if(!lead||lead.archived_at){result.message="Lead unavailable or archived";continue;}
     if(versions[id]!==lead.updated_at){result.message="Lead changed; refresh before rotating";continue;}
-    if(!["RINGING NOT RESPONDING","COLD"].includes(lead.status)){result.message="Only RNR and Cold leads are eligible";continue;}
-    const candidates=db.crm_member_profiles.filter(m=>m.user_id!==adminId&&m.user_id!==lead.owner_id).sort((a,b)=>(received.get(a.user_id)||0)-(received.get(b.user_id)||0)||db.leads.filter(l=>l.owner_id===a.user_id&&!l.archived_at).length-db.leads.filter(l=>l.owner_id===b.user_id&&!l.archived_at).length||a.user_id.localeCompare(b.user_id));
-    if(!candidates.length){result.message="No other employee is available";continue;}
-    const before=structuredClone(lead),recipient=candidates[0].user_id;
+    if(sales?lead.status!=="RINGING NOT RESPONDING":!["RINGING NOT RESPONDING","COLD"].includes(lead.status)){result.message=sales?"Only RNR leads are eligible":"Only RNR and Cold leads are eligible";continue;}
+    const candidates=db.crm_member_profiles.filter(m=>m.user_id!==adminId&&m.user_id!==lead.owner_id&&(m.role==null||m.role==="agent")&&(mode!=="selective"||m.user_id===body.p_recipient)).sort((a,b)=>(received.get(a.user_id)||0)-(received.get(b.user_id)||0)||db.leads.filter(l=>l.owner_id===a.user_id&&!l.archived_at).length-db.leads.filter(l=>l.owner_id===b.user_id&&!l.archived_at).length||a.user_id.localeCompare(b.user_id));
+    if(!candidates.length){result.message=mode==="selective"?"Selected employee already owns this lead":"No other employee is available";continue;}
+    const before=structuredClone(lead),recipient=candidates[mode==="random"?randomInt(candidates.length):0].user_id;
     lead.owner_id=recipient;lead.updated_at=updatedAfter(before.updated_at);assignment(db,lead,before.owner_id,"Rotation");audit(db,before,lead);
     received.set(recipient,(received.get(recipient)||0)+1);Object.assign(result,{new_owner:recipient,rotated:true,message:"Rotated"});
    }

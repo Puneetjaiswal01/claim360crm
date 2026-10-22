@@ -10,14 +10,14 @@ calm, precise and established. Preserve the Claim 360 name and existing logo.
 
 | Token | Light theme | Use |
 | --- | --- | --- |
-| Background | `#f4f6f8` | Workspace canvas |
+| Background | `#f5f6f8` | Workspace canvas |
 | Surface | `#ffffff` | Cards, tables, dialogs |
-| Text | `#172b35` | Main content |
-| Muted | `#72818b` | Supporting text |
-| Border | `#e3e8eb` | Dividers and input outlines |
-| Accent | `#19736b` | Primary actions and selected controls |
-| Accent surface | `#eaf5f1` | Subtle emphasis |
-| Sidebar | `#132a34` | Navigation |
+| Text | `#1a2132` | Main content |
+| Muted | `#666d7d` | Supporting text |
+| Border | `#e2e4ea` | Dividers and input outlines |
+| Accent | `#22386b` | Primary actions and selected controls |
+| Accent surface | `#edf1f9` | Subtle emphasis |
+| Sidebar | `#22386b` | Navigation |
 
 Load Inter Variable locally for body text and Manrope Variable locally for
 headings. Use font-weight 400–500 for body text and 600–700 for headings.
@@ -30,7 +30,7 @@ Use uppercase only for short section labels, with restrained letter spacing.
 ## Layout and components
 
 - Desktop: 256 px fixed sidebar, 76 px header, 32–40 px content gutters.
-- Sidebar: navy, muted icons, quiet teal selected state, clear profile and sign-out.
+- Sidebar: navy, muted icons, muted blue selected state, clear profile and sign-out.
 - Header: breadcrumb, functional workspace controls, notifications and profile.
 - Page introduction: plain canvas, title and description, one clear primary action.
 - Summary: four equal metric cards with actual record counts, small colored icons.
@@ -52,7 +52,7 @@ metrics use two columns and overview panels stack. Forms remain usable at 320 px
 Support the existing dark theme. Respect reduced motion, maintain keyboard focus
 indicators, name icon buttons, and expose loading, validation and empty states.
 Use text and icons along with color for stage and status meaning.
-Use a coherent slate-and-teal dark theme with readable muted text, rather than
+Use a coherent slate-and-blue dark theme with readable muted text, rather than
 mixing old blue components with the new palette. Prefer useful empty-state
 instructions to decorative mock charts or fabricated sample records.
 

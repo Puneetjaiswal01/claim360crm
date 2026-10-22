@@ -8,7 +8,7 @@
  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;
  --radius-control:10px;--radius-panel:16px;--radius-pill:999px;
  --control-height-sm:30px;--control-height-md:38px;
- --shadow-resting:0 1px 4px #132a3408;--shadow-floating:0 20px 70px #0c242e24;
+ --shadow-resting:0 1px 4px #22386b08;--shadow-floating:0 20px 70px #0f172b24;
  --duration-fast:160ms;--ease-standard:cubic-bezier(.22,1,.36,1);--ease-in-out:cubic-bezier(.65,0,.35,1);
 }
 .metricValue{display:inline-flex;align-items:center;min-height:1.16em;--text-3xl:1em}
@@ -19,21 +19,21 @@
 @keyframes busy-turn{to{transform:rotate(360deg)}}
 .sidebar nav button{isolation:isolate}
 .sidebar nav button.active{background:transparent;box-shadow:none}
-.sidebar nav button>.navigationHighlight{position:absolute;inset:0;z-index:-1;border:1px solid #6caa911c;border-radius:inherit;background:#254c46;pointer-events:none}
+.sidebar nav button>.navigationHighlight{position:absolute;inset:0;z-index:-1;border:1px solid #7281a41c;border-radius:inherit;background:#324d85;pointer-events:none}
 .sidebar nav button>.navItemLabel,.sidebar nav button>svg,.sidebar nav button>.navItemCount{position:relative;z-index:1}
 html[data-crm-theme="dark"] .sidebar nav button.active{background:transparent;box-shadow:none}
-html[data-crm-theme="dark"] .navigationHighlight{background:#294c45}
+html[data-crm-theme="dark"] .navigationHighlight{background:#324d85}
 .appearanceSwitch{display:inline-flex;min-width:0;--text-sm:12px;--control-height-sm:28px;--radius-control:9px}
 .appearanceSwitch button{line-height:1.4}
 .commandTrigger{display:flex;align-items:center;gap:9px;min-height:37px;padding:8px 11px;border:1px solid var(--crm-border);border-radius:9px;background:var(--design-subtle);color:var(--design-text);font-size:12px;line-height:1.4;text-align:left;white-space:nowrap}
-.commandTrigger:hover{border-color:#91b7aa;background:var(--crm-surface);color:var(--design-accent)}
+.commandTrigger:hover{border-color:#949eb4;background:var(--crm-surface);color:var(--design-accent)}
 .commandTrigger>svg{flex-shrink:0}
 .commandTrigger kbd{margin-left:13px;padding:2px 4px;border:1px solid var(--crm-border);border-radius:4px;background:var(--crm-surface);font:inherit;font-size:9px;color:var(--design-text)}
 .commandDialog{width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 40px);margin:min(15vh,120px) auto auto;padding:0;border:0;border-radius:16px;background:transparent;color:var(--crm-ink);overflow:visible;outline:0}
-.commandDialog::backdrop{background:#0a1e2a66;backdrop-filter:blur(5px)}
+.commandDialog::backdrop{background:#0d152766;backdrop-filter:blur(5px)}
 .commandDialog[open]::backdrop{animation:backdrop-in .16s ease-out}
 @keyframes backdrop-in{from{opacity:0}to{opacity:1}}
-.commandDialog>div:first-child{border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:0 20px 70px #0c242e24}
+.commandDialog>div:first-child{border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:0 20px 70px #0f172b24}
 .commandDialog input,.commandDialog input:focus{background:transparent!important;box-shadow:none!important;border:0!important}
 .commandDialog input:focus-visible{outline:0}
 .commandDialog [role=option]{min-height:43px}
@@ -47,7 +47,7 @@ html[data-crm-theme="dark"] .navigationHighlight{background:#294c45}
 .listSkeletonRow:last-child{border:0}
 .skeletonColumn{display:block;min-width:0}
 .workspaceLoading{display:flex;min-height:100svh;background:var(--crm-bg);color:var(--crm-ink)}
-.workspaceLoading>aside{flex:0 0 256px;padding:28px 25px;background:#132a34;--surface:#132a34;--border-strong:#53727e}
+.workspaceLoading>aside{flex:0 0 256px;padding:28px 25px;background:#22386b;--surface:#22386b;--border-strong:#57617a}
 .workspaceLoading>aside>img{display:block;width:44px;height:44px;background:#fff;border-radius:11px;margin-bottom:45px}
 .loadingNavItems{display:grid;gap:28px}
 .workspaceLoading>section{flex:1;min-width:0}
@@ -76,7 +76,7 @@ html[data-crm-theme="dark"] .navigationHighlight{background:#294c45}
 .workspaceFeedback svg{flex-shrink:0}
 @keyframes feedback-arrive{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .teamMemberCard{transition:border-color .18s,box-shadow .18s}
-.teamMemberCard:hover{border-color:#b3cfc3;box-shadow:0 7px 24px #193e3007}
+.teamMemberCard:hover{border-color:#b6bccc;box-shadow:0 7px 24px #1c253b07}
 .teamDashboardLink svg{transition:transform .18s var(--ease-standard)}
 .teamDashboardLink:hover svg{transform:translate(2px,-2px)}
 .importDropzone{transition:background-color .18s,border-color .18s,box-shadow .18s}

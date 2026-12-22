@@ -9,7 +9,7 @@ export default function DashboardInsights({total,converted,followups,counts,read
  const categories=[...known.map((status,index)=>({status,label:["Untouched","Follow-ups","Potential","Converted"][index],count:counts[status]||0,color:palette[index]})),{status:"",label:"Other stages",count:Math.max(0,total-known.reduce((sum,status)=>sum+(counts[status]||0),0)),color:palette[4]}];
  let end=0;
  const gradient=categories.map(category=>{const start=end;end+=total?category.count/total*100:0;return `${category.color} ${start}% ${end}%`;}).join(",");
- const rate=total?Math.round(converted/total*100):0;
+ const rate=total?(converted/total*100).toFixed(2):0;
  return <div className="overviewInsights">
   <section className="pipelineCard" aria-labelledby="pipeline-title">
    <header className="insightHeading"><div><span className="sectionEyebrow">RECOVERY OVERVIEW</span><h2 id="pipeline-title">Shareholder recovery distribution</h2></div><button className="insightLink" onClick={()=>onBrowse("")} aria-label="View all pipeline leads"><ArrowUpRight size={19}/></button></header>

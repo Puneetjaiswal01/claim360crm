@@ -18,7 +18,7 @@ export default function InAppReminders({userId,ownerId,onOpen,onVisits}:{userId:
  for(const visit of v.data||[])list.push({key:"visit:"+visit.id+":"+visit.scheduled_at,leadId:visit.lead_id,title:visit.contact_name,when:new Date(visit.scheduled_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}),kind:"VISIT",late:Date.parse(visit.scheduled_at)<now});
  setItems(list);setError("");
  },[ownerId]);
- useEffect(()=>{void load();const timer=setInterval(()=>void load(),30000);return()=>clearInterval(timer)},[load]);
+ useEffect(()=>{const first=setTimeout(load,0);const timer=setInterval(()=>void load(),30000);return()=>{clearTimeout(first);clearInterval(timer)}},[load]);
  useEffect(()=>{if(!open)return;closeRef.current?.focus();const handler=(e:KeyboardEvent)=>{if(e.key==="Escape")setOpen(false)};document.addEventListener("keydown",handler);return()=>document.removeEventListener("keydown",handler)},[open]);
  const visible=items.filter(i=>!dismissed.includes(i.key));
  const dismiss=(key:string)=>{const next=[...dismissed,key].slice(-500);setDismissed(next);try{localStorage.setItem("crm-reminders:"+userId,JSON.stringify(next))}catch{}};

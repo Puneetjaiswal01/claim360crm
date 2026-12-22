@@ -1,6 +1,6 @@
 "use client";
-import {useEffect,useState} from "react";
-import {supabase} from "@/lib/supabase";
+
+
 
 type Person={user_id:string;email:string;role:string;display_name?:string;designation?:string};
 type Totals={total:number;statuses:Record<string,number>};
@@ -8,46 +8,15 @@ const name=(m:Person)=>m.display_name?.trim()||m.email||"Member "+m.user_id.slic
 const format=(n:number)=>n.toLocaleString("en-IN");
 const columns=["FOLLOW UP","REMINING","POTENTIAL","CONVERTED"];
 
-export default function EmployeeReports({members,refreshKey,onSelect}:{
- members:Person[];refreshKey:number;onSelect:(m:Person,activity:boolean)=>void
+export default function EmployeeReports({members,rows,refresh,onSelect}:{
+ members:Person[];rows:Map<string,Totals>|null;refresh:()=>void;onSelect:(m:Person,activity:boolean)=>void
 }){
- const [rows,setRows]=useState<Map<string,Totals>|null>(null);
- const [error,setError]=useState("");
- const [retry,setRetry]=useState(0);
- useEffect(()=>{
-  let cancelled=false;
-  async function load(){
-   setError("");
-   const totals=new Map<string,Totals>();
-   let expected=0;
-   for(let offset=0;;offset+=1000){
-    const result=await supabase.from("leads").select("owner_id,status",{count:"exact"})
-     .is("archived_at",null).order("id").range(offset,offset+999);
-    if(cancelled)return;
-    if(result.error)throw result.error;
-    if(offset===0)expected=result.count??0;
-    if(result.count!==expected||result.data.length!==Math.min(1000,expected-offset))
-     throw new Error("Lead totals changed. Refresh the report.");
-    for(const lead of result.data){
-     const id=lead.owner_id||"";
-     const row:Totals=totals.get(id)??{total:0,statuses:{}};
-     row.total++;
-     row.statuses[lead.status]=(row.statuses[lead.status]||0)+1;
-     totals.set(id,row);
-    }
-    if(offset+result.data.length>=expected)break;
-   }
-   setRows(totals);
-  }
-  load().catch(e=>{if(!cancelled){setRows(null);setError(e.message||"Could not load employee reports.")}});
-  return ()=>{cancelled=true};
- },[refreshKey,retry]);
  const people=[...members].sort((a,b)=>name(a).localeCompare(name(b)));
  const other=Array.from(rows||[]).reduce((n,[id,r])=>n+(members.some(m=>m.user_id===id)?0:r.total),0);
  return <section className="tableCard" aria-label="Employee reports" style={{marginBottom:24}}>
   <div className="tableHeading"><div><h2>Leads by employee</h2><p>Pipeline shows current ownership. Activity shows who performed each action.</p></div>
-  <button className="secondary" onClick={()=>setRetry(v=>v+1)}>Refresh</button></div>
-  {error?<p className="alert" role="alert">{error}</p>:!rows?<p style={{padding:20}} role="status">Loading employee reports…</p>:
+  <button className="secondary" onClick={refresh}>Refresh</button></div>
+  {!rows?<p style={{padding:20}} role="status">Loading employee reports…</p>:
   <div className="peopleReports">
    <style>{`
     .peopleReports{container-type:inline-size;padding:0 22px 16px}

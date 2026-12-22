@@ -7,10 +7,10 @@ export default function useLeadRealtime(userId:string|undefined,onRefresh:()=>vo
  useEffect(()=>{
   if(!userId)return;
   if(localDevelopment){setState("live");return;}
-  let closed=false,connected=false,pending:ReturnType<typeof setTimeout>|undefined;
+  let subscribed=false,closed=false,connected=false,pending:ReturnType<typeof setTimeout>|undefined;
   const schedule=()=>{if(closed||pending)return;pending=setTimeout(()=>{pending=undefined;if(!closed)refresh.current()},250)};
   const channel=supabase.channel("crm-leads-"+userId).on("postgres_changes",{event:"*",schema:"public",table:"leads"},schedule).subscribe(status=>{
-   if(closed)return;connected=status==="SUBSCRIBED";setState(connected?"live":"reconnecting");if(connected)schedule();
+   if(closed)return;connected=status==="SUBSCRIBED";setState(connected?"live":"reconnecting");if(connected&&subscribed)schedule();if(connected)subscribed=true;
   });
   const recover=()=>{if(document.visibilityState==="visible")schedule()};
   window.addEventListener("focus",recover);window.addEventListener("online",recover);document.addEventListener("visibilitychange",recover);

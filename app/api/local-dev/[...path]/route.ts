@@ -124,6 +124,20 @@ async function databaseRequest(request:Request,parts:string[],body:Row){
  const db=await readDatabase();
  if(parts[2]==="rpc"){
   const name=parts[3];
+  if(name==="crm_pipeline_summary"){
+   const today=new Date(Date.now()+19800000).toISOString().slice(0,10);
+   const rows=new Map<string,any>();
+   for(const l of db.leads){
+    if(l.archived_at||(body.p_owner&&body.p_owner!==l.owner_id))continue;
+    const key=JSON.stringify([l.owner_id,l.status]);
+    const r=rows.get(key)||{owner_id:l.owner_id,status:l.status,n:0,recent:0,due:0,upcoming:0};
+    r.n++;
+    if(Date.parse(l.created_at)>Date.now()-7*86400000)r.recent++;
+    if(l.followup_priority_date&&!l.followup_completed_at)r[l.followup_priority_date<=today?"due":"upcoming"]++;
+    rows.set(key,r);
+   }
+   return json([...rows.values()]);
+  }
   if(name==="crm_team_profiles")return json(db.crm_member_profiles.map(profile=>({...profile,email:profile.user_id===adminId?user().email:profile.email||"",role:profile.user_id===adminId?"admin":"agent"})));
   if(name==="crm_usage_tick")return json({session_seconds:0,today_seconds:0,started_at:now(),server_time:now()});
   if(name==="crm_active_tick")return json({active_today_seconds:0});

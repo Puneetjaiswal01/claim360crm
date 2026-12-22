@@ -11,7 +11,7 @@ import {LayoutGroup} from "motion/react";
 import {PageTransition,NavigationHighlight} from "@/components/InteractionPrimitives";
 import {WorkspaceLoading,MetricValue,ListSkeleton} from "@/components/LoadingStates";
 import WorkspaceCommands from "@/components/WorkspaceCommands";
-import {fetchLeadNavigation} from "@/lib/leadNavigation";
+import {fetchLeadNavigation,type LeadListScope} from "@/lib/leadNavigation";
 import CsvImporter from "@/components/CsvImporter";
 import FullExport from "@/components/FullExport";
 import ContactActions from "@/components/ContactActions";
@@ -136,10 +136,10 @@ function Workspace({session}:{session:any}){
   finally{setAuthBusy(false)}
  };
  const showLead=(lead?:Lead)=>{drawerBodyRef.current?.scrollTo({top:0});editorId.current=lead?.id||null;setStatusMessage("");setError("");setLeadTab("details");setEmailVisited(false);setEmailDirty(false);setDrawerMaximized(true);setSelected(lead||null);setForm(lead?leadForm(lead):empty());setNote("");setRecipient("");setContactAt(null)};
- const open=async(lead?:Lead,ids?:string[])=>{
-  showLead(lead);const sequence=++navigationSequence.current;setNavigationIds(ids?Array.from(new Set(ids)):[]);
-  if(!lead||ids)return;
-  try{const found=await fetchLeadNavigation({ownerId:ownScope||ownerFilter||undefined,status:stage,query,sort:sortOrder,countryGroup});if(sequence===navigationSequence.current&&editorId.current===lead.id)setNavigationIds(found.includes(lead.id)?found:[lead.id])}
+ const open=async(lead?:Lead,ids?:string[],scope?:LeadListScope)=>{
+  showLead(lead);const sequence=++navigationSequence.current;setNavigationIds(ids?Array.from(new Set(ids)):lead&&showList?leads.map(l=>l.id):[]);
+  if(!lead||(ids&&!scope))return;
+  try{const found=await fetchLeadNavigation(scope||{ownerId:ownScope||ownerFilter||undefined,status:stage,query,sort:sortOrder,countryGroup});if(sequence===navigationSequence.current&&editorId.current&&found.includes(editorId.current))setNavigationIds(found)}
   catch{if(sequence===navigationSequence.current){setNavigationIds([lead.id]);setStatusMessage("This lead is open. Navigation is unavailable; return to the list to choose another lead.")}}
  };
  const moveLead=async(direction:number)=>{

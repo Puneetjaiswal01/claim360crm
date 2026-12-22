@@ -103,13 +103,19 @@ export function buildLeadActions(data:ReportData):LeadAction[]{
   if(v.status==="COMPLETED"&&!(auditedVisitCompletions.get(v.id)||[]).some(t=>Math.abs(t-Date.parse(v.completed_at))<2000))add("visit-complete-"+v.id,v.lead_id,v.completed_by||null,v.completed_at,"Visit completed",[v.outcome,v.notes].filter(Boolean).join(" · "));
   if(v.status==="CANCELLED"&&v.cancelled_at&&!auditedVisitCancellations.has(v.id))add("visit-cancel-"+v.id,v.lead_id,v.cancelled_by||null,v.cancelled_at,"Visit cancelled",v.notes||"");
  }
+ const remarks=new Map<string,LeadAction[]>();
+ function indexRemark(a:LeadAction){
+  const list=remarks.get(a.leadId)||[];
+  list.push(a);remarks.set(a.leadId,list);
+ }
+ for(const a of actions)if(a.type==="Mining remarks updated"||a.type==="Sales remarks updated")indexRemark(a);
  for(const l of data.leads)for(const [index,e] of (l.activities||[]).entries()){
   // Copied source comments are represented by their original audit events when
   // available. Never credit them to the administrator who performed the merge.
   if(mergedEntries.has(entryWithoutLead(e))&&originalEntryLead.get(entryWithoutLead(e))!==l.id)continue;
   if(e.kind==="remark_change"){
-   const exists=actions.some(a=>a.leadId===l.id&&a.actorId===(e.actor_id||null)&&a.type===(e.field==="input_remarks"?"Mining remarks updated":"Sales remarks updated")&&Math.abs(Date.parse(a.at)-Date.parse(e.at))<1000);
-   if(!exists)add("legacy-remark-"+l.id+"-"+index,l.id,e.actor_id,e.at,e.field==="input_remarks"?"Mining remarks updated":"Sales remarks updated",e.note||e.after||"");
+   const exists=remarks.get(l.id)?.some(a=>a.leadId===l.id&&a.actorId===(e.actor_id||null)&&a.type===(e.field==="input_remarks"?"Mining remarks updated":"Sales remarks updated")&&Math.abs(Date.parse(a.at)-Date.parse(e.at))<1000);
+   if(!exists){const before=actions.length;add("legacy-remark-"+l.id+"-"+index,l.id,e.actor_id,e.at,e.field==="input_remarks"?"Mining remarks updated":"Sales remarks updated",e.note||e.after||"");if(actions.length>before)indexRemark(actions[before]);}
   }else entry(l.id,e,"legacy-comment-"+l.id+"-"+index,undefined,true);
  }
  return actions.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.id.localeCompare(b.id));

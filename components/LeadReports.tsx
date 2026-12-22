@@ -1,35 +1,67 @@
 "use client";
-import {useCallback,useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useState,useRef} from "react";
 import {supabase} from "@/lib/supabase";
 import {download} from "@/lib/backup";
-import {actionTotals,buildLeadActions,filterLeadActions,holdingAmount,istDay,reportCsv,ReportData,ReportRow} from "@/lib/leadReporting";
+import {actionTotals,LeadAction,filterLeadActions,holdingAmount,istDay,reportCsv,ReportData,ReportRow} from "@/lib/leadReporting";
 
 type Member={user_id:string;email:string;display_name?:string};
 const today=()=>istDay(new Date().toISOString());
 const money=(value:number)=>"₹"+value.toLocaleString("en-IN",{maximumFractionDigits:2});
 const time=(value:string)=>new Date(value).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
-async function allRows(table:string,order:string){
- const result:ReportRow[]=[];
- for(let offset=0;;offset+=500){
-  let query=supabase.from(table).select("*").order(order).range(offset,offset+499);
-  if(order!=="id")query=query.order(table==="crm_active_days"?"user_id":"id");
-  const {data,error}=await query;if(error)throw new Error(table+": "+error.message);
-  result.push(...(data||[]));if(!data||data.length<500)return result;
-  if(result.length>=200000)throw new Error("The report exceeds 200,000 records in "+table+". No partial totals are displayed.");
- }
-}
 export default function LeadReports({view,members,refreshKey,onOpen,initialActor}:{initialActor?:string;view:"Reports"|"Activity reports";members:Member[];refreshKey:number;onOpen:(lead:any,ids?:string[])=>void}){
- const [data,setData]=useState<ReportData|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
+ const [data,setData]=useState<Pick<ReportData,"leads"|"activeDays">|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const [from,setFrom]=useState(today().slice(0,8)+"01"),[to,setTo]=useState(today()),[actor,setActor]=useState(initialActor||""),[type,setType]=useState(""),[query,setQuery]=useState(""),[page,setPage]=useState(0);
  const name=(id:string|null)=>members.find(m=>m.user_id===id)?.display_name||members.find(m=>m.user_id===id)?.email||(id?"Former member ("+id.slice(0,8)+")":"Unattributed / system");
- const load=useCallback(async()=>{
-  setLoading(true);setError("");
-  try{const [leads,activity,visits,audit,assignments,merges,activeDays]=await Promise.all([allRows("leads","id"),allRows("crm_lead_activity","id"),allRows("crm_visits","id"),allRows("crm_audit_events","id"),allRows("crm_lead_assignments","id"),allRows("crm_merge_events","id"),allRows("crm_active_days","day")]);setData({leads,activity,visits,audit,assignments,merges,activeDays});}
-  catch(e){setError(e instanceof Error?e.message:"Could not load reports");setData(null)}finally{setLoading(false)}
- },[]);
- useEffect(()=>{void load()},[load,refreshKey]);
+ const [actions,setActions]=useState<LeadAction[]>([]);
+ const [version,setVersion]=useState(0);
+ const [loadedKey,setLoadedKey]=useState(refreshKey);
+ const requested=useRef(refreshKey);
+ const [progress,setProgress]=useState(0);
+ useEffect(()=>{
+  const controller=new AbortController();
+  const signal=controller.signal;
+  let worker:Worker|undefined;
+  const stop=()=>{controller.abort();worker?.terminate()};
+  function fail(e:unknown){
+   if(signal.aborted)return;
+   stop();setLoading(false);setError(e instanceof Error?e.message:"Could not load reports");
+  }
+  async function load(){
+   setLoading(true);setError("");setProgress(0);
+   worker=new Worker(new URL("../lib/report.worker.ts",import.meta.url));
+   worker.onerror=()=>fail(new Error("Could not process reports. Please retry."));
+   worker.onmessage=({data})=>{
+    if(signal.aborted)return;
+    if(data.error){fail(new Error(data.error));return}
+    setData({leads:data.leads,activeDays:data.activeDays});setActions(data.actions);
+    setLoadedKey(requested.current);setLoading(false);stop();
+   };
+   const tables:Record<keyof ReportData,string>={leads:"leads",activity:"crm_lead_activity",visits:"crm_visits",audit:"crm_audit_events",assignments:"crm_lead_assignments",merges:"crm_merge_events",activeDays:"crm_active_days"};
+   async function read(key:keyof ReportData){
+    const table=tables[key];
+    const fields=key==="leads"?"id,owner_id,shareholder_name,company,ref_id,holding_value,status,activities,archived_at,followup_date,followup_completed_at":"*";
+    for(let offset=0;!signal.aborted;offset+=500){
+     let q=supabase.from(table).select(fields);
+     if(key==="activeDays")q=q.order("day").order("user_id");
+     else q=q.order("id");
+     if(key==="assignments")q=q.in("reason",["Rotation","Transfer"]);
+     const {data,error}=await q.range(offset,offset+499).abortSignal(signal);
+     if(signal.aborted)return;
+     if(error)throw new Error(table+": "+error.message);
+     worker?.postMessage({key,page:data});
+     setProgress(n=>n+data.length);
+     if(data.length<500)return;
+     if(offset>=199500)throw new Error("Report too large for "+table);
+    }
+   }
+   await Promise.all((Object.keys(tables) as (keyof ReportData)[]).map(read));
+   if(!signal.aborted)worker.postMessage({finish:true});
+  }
+  const timer=setTimeout(()=>void load().catch(fail),0);
+  return ()=>{clearTimeout(timer);stop()};
+ },[version]);
  useEffect(()=>{setPage(0)},[from,to,actor,type,query]);
- const actions=useMemo(()=>data?buildLeadActions(data):[],[data]);
+
  const filtered=useMemo(()=>filterLeadActions(actions,{from,to,actorId:actor,type,search:query}),[actions,from,to,actor,type,query]);
  const totals=useMemo(()=>actionTotals(filtered),[filtered]);
  useEffect(()=>{setPage(p=>Math.min(p,Math.max(0,Math.ceil(filtered.length/50)-1)))},[filtered.length]);
@@ -42,8 +74,8 @@ export default function LeadReports({view,members,refreshKey,onOpen,initialActor
  const exportSummary=()=>download("claim360-team-actions-"+from+"-"+to+".csv",reportCsv([["Employee","Total actions","Distinct leads","Holding value of distinct leads (INR)","Leads without numeric value","Calls","Emails","Comments/notes","Status changes","Follow-up actions","Visit actions","Edits/remarks","Rotations","Transfers","Merges/restores","Leads created","Delete/archive/restore","Active hours"],...summary.map(r=>[name(r.id==="__unknown__"?null:r.id),r.totals.actions,r.totals.leads,r.totals.holding,r.totals.unvalued,r.calls,r.emails,r.notes,r.statuses,r.followups,r.visits,r.edits,r.rotations,r.transfers,r.merges,r.created,r.deleted,(r.active/3600).toFixed(2)])]),"text/csv;charset=utf-8");
  const open=async(id:string)=>{const result=await supabase.from("leads").select("*").eq("id",id).is("archived_at",null).maybeSingle();if(result.error||!result.data){setError(result.error?.message||"This lead was archived or deleted; its recorded actions remain in this report.");return}onOpen(result.data,[...new Set(filtered.map(a=>a.leadId))])};
  return <section className="tableCard opsCard leadReports">
-  <div className="opsHead"><div><h2>{actor?name(actor==="__unknown__"?null:actor)+" · Activity":view==="Reports"?"Team performance & lead actions":"Lead activity reports"}</h2><p>Every recorded action, its employee, lead and holding value. Dates and times use IST.</p></div><button className="secondary" disabled={loading} onClick={()=>void load()}>{loading?"Loading…":"Refresh reports"}</button></div>
-  {error&&<div className="alert" role="alert">{error}</div>}{loading&&<p role="status">Loading complete report data…</p>}
+  <div className="opsHead"><div><h2>{actor?name(actor==="__unknown__"?null:actor)+" · Activity":view==="Reports"?"Team performance & lead actions":"Lead activity reports"}</h2><p>Every recorded action, its employee, lead and holding value. Dates and times use IST.</p></div><button className="secondary" disabled={loading} onClick={()=>{requested.current=refreshKey;setVersion(v=>v+1)}}>{loading?"Loading…":"Refresh reports"}</button></div>
+  {!loading&&data&&loadedKey!==refreshKey&&<p role="status">New activity is available. Refresh reports to include it.</p>}{error&&<div className="alert" role="alert">{error}</div>}{loading&&<p role="status">Preparing report · {progress.toLocaleString("en-IN")} rows loaded…</p>}
   <fieldset disabled={loading||!data} className="reportFilters"><legend>Report filters</legend><div className="formGrid"><label>From (IST)<input type="date" value={from} max={to} onChange={e=>setFrom(e.target.value)}/></label><label>To (IST)<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label><label>Employee who took the action<select value={actor} onChange={e=>setActor(e.target.value)}><option value="">All employees</option>{Array.from(new Set([...members.map(m=>m.user_id),...actions.map(a=>a.actorId||"__unknown__")])).map(id=><option key={id} value={id}>{name(id==="__unknown__"?null:id)}</option>)}</select></label><label>Action<select value={type} onChange={e=>setType(e.target.value)}><option value="">All actions</option>{Array.from(new Set(actions.map(a=>a.type))).sort().map(t=><option key={t}>{t}</option>)}</select></label><label className="full">Search lead or action<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Shareholder, reference, company or action details"/></label></div></fieldset>
   {data&&!loading&&<>
    <div className="reportStats"><div><strong>{totals.actions.toLocaleString("en-IN")}</strong><span>Recorded actions</span></div><div><strong>{totals.leads.toLocaleString("en-IN")}</strong><span>Distinct leads acted on</span></div><div><strong>{money(totals.holding)}</strong><span>Holding value · each lead counted once</span></div><div><strong>{totals.unvalued}</strong><span>Leads without a usable amount</span></div></div>
